@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title> Mozare3 ATT </title>
+<title>Mozare3 ATT</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -149,7 +149,28 @@ function getPosition(){
       {enableHighAccuracy:true,timeout:20000,maximumAge:0});
   });
 }
+let watchId=null, fix=null, fixError=null;
+function watchPosition(){
+  stopWatch(); fix=null; fixError=null;
+  if(!navigator.geolocation) return;
+  watchId=navigator.geolocation.watchPosition(
+    p=>{ fix={coords:p.coords,at:Date.now()}; fixError=null },
+    e=>{ fixError=e },
+    {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+function stopWatch(){ if(watchId!==null) navigator.geolocation.clearWatch(watchId); watchId=null }
+// أول قراءة دقيقة كفاية، ولو بعد 8 ثواني مفيش، ناخد المتاح والسيرفر يقرر
+async function bestPosition(){
+  const started=Date.now();
+  while(Date.now()-started<20000){
+    if(fixError?.code===1) throw new Error('لازم تسمح للتطبيق بالوصول للموقع');
+    if(fix && (fix.coords.accuracy<=100 || Date.now()-started>8000)) return fix.coords;
+    await new Promise(ok=>setTimeout(ok,200));
+  }
+  return getPosition();
+}
 function stopCamera(){
+  stopWatch();
   stream?.getTracks().forEach(t=>t.stop()); stream=null; $('video').srcObject=null;
   show('video',false); show('shoot',false); show('cancel',false); show('start',true);
 }
@@ -164,18 +185,20 @@ $('start').onclick = run($('start'),async()=>{
   try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}) }
   catch{ throw new Error('لازم تسمح للتطبيق بالكاميرا') }
   $('video').srcObject=stream;
+  watchPosition();
   show('video',true); show('shoot',true); show('cancel',true); show('start',false);
 });
 $('cancel').onclick = stopCamera;
 $('shoot').onclick = run($('shoot'),async()=>{
   const v=$('video');
   if(!v.videoWidth) throw new Error('استنى الكاميرا تفتح');
-  const c=document.createElement('canvas'), scale=Math.min(1,640/v.videoWidth);
+  const c=document.createElement('canvas'), scale=Math.min(1,480/v.videoWidth);
   c.width=v.videoWidth*scale; c.height=v.videoHeight*scale;
   c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  const photo=c.toDataURL('image/jpeg',0.7);
+  const photo=c.toDataURL('image/jpeg',0.6);
   msg('جاري تحديد الموقع والتسجيل...');
-  const p = await getPosition();
+  const p = await bestPosition();
+  msg('جاري إرسال التسجيل...');
   const r = await api('punch',{type:next,photo,lat:p.latitude,lng:p.longitude,accuracy:p.accuracy});
   stopCamera();
   msg(`تم تسجيل ${typeName(r.type)} الساعة ${r.time} - ${r.site}`);
