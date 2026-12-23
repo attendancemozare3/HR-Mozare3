@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title> Mozare3 ATT </title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--main:#0f766e;--bg:#f3f6f6;--card:#fff;--text:#132a2a;--muted:#5d7272;--line:#d9e4e3;--red:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1716;--card:#172524;--text:#e8f1f0;--muted:#9bb3b1;--line:#2b3f3d;--red:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+main{max-width:760px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h1{font-size:1.3rem;margin:0 0 8px}h2{font-size:1.05rem;margin:0 0 8px}
+input,select,button{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-bottom:8px}
+button{background:var(--main);border-color:var(--main);color:#fff;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--text);border-color:var(--line)}
+button.out{background:#b45309;border-color:#b45309}
+button:disabled{opacity:.5;cursor:default}
+button.small{width:auto;padding:5px 10px;margin:0;font-size:.85rem}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+video,canvas,#preview{width:100%;max-height:55vh;object-fit:cover;border-radius:12px;background:#000;transform:scaleX(-1)}
+.muted{color:var(--muted);font-size:.9rem}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#msg{position:sticky;top:8px;z-index:5;border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--main);color:#fff}
+#msg.err{background:#b42318}
+.hidden{display:none!important}
+#modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal img{max-width:100%;max-height:90vh;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <div id="msg" class="hidden" role="status"></div>
+
+  <section id="login" class="card hidden">
+    <h1>الحضور والانصراف</h1>
+    <form id="loginForm">
+      <input id="code" placeholder="كود الموظف" autocomplete="username" autocapitalize="off" required>
+      <input id="pin" type="password" inputmode="numeric" placeholder="الرقم السري" autocomplete="current-password" required>
+      <button>دخول</button>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <div class="row"><h1 id="hello"></h1><button id="logout" class="alt small" style="flex:0 0 auto;align-self:center">خروج</button></div>
+      <video id="video" class="hidden" autoplay playsinline muted></video>
+      <button id="start">تسجيل</button>
+      <button id="shoot" class="hidden">📸 صوّر وسجّل</button>
+      <button id="cancel" class="alt hidden">إلغاء</button>
+      <div class="muted">هيتسجل موقعك وصورتك ووقت التسجيل.</div>
+    </div>
+    <div class="card"><h2>آخر تسجيلاتك</h2><div class="table"><table id="mine"></table></div></div>
+
+    <div id="admin" class="hidden">
+      <div class="card">
+        <h2>التقرير</h2>
+        <div class="row"><input id="from" type="date" aria-label="من"><input id="to" type="date" aria-label="إلى"></div>
+        <div class="row"><button id="load">عرض</button><button id="csv" class="alt">تنزيل Excel (CSV)</button></div>
+        <div class="table"><table id="totals"></table></div>
+        <div class="table"><table id="report"></table></div>
+      </div>
+      <div class="card">
+        <h2>الموظفين</h2>
+        <form id="empForm">
+          <div class="row"><input id="eCode" placeholder="الكود" autocapitalize="off" required><input id="eName" placeholder="الاسم" required></div>
+          <div class="row"><input id="ePin" inputmode="numeric" placeholder="رقم سري" title="سيبه فاضي لو مش هتغيره"><select id="eActive" aria-label="الحالة"><option value="yes">شغال</option><option value="no">موقوف</option></select></div>
+          <div class="muted">وانت بتعدّل موظف، سيب الرقم السري فاضي لو مش هتغيره.</div><button>حفظ الموظف</button>
+        </form>
+        <div class="table"><table id="emps"></table></div>
+      </div>
+      <div class="card">
+        <h2>أماكن الشغل</h2>
+        <form id="siteForm">
+          <input id="sName" placeholder="اسم المكان (مثلاً: المقر الرئيسي)" required>
+          <div class="row"><input id="sLat" placeholder="Latitude" inputmode="decimal" required><input id="sLng" placeholder="Longitude" inputmode="decimal" required></div>
+          <input id="sRad" type="number" min="20" value="100" placeholder="النطاق بالمتر" aria-label="النطاق بالمتر" required>
+          <div class="row"><button type="button" id="here" class="alt">📍 استخدم موقعي الحالي</button><button>حفظ المكان</button></div>
+        </form>
+        <div class="table"><table id="sites"></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="modal" class="hidden"><img id="photo" alt="صورة التسجيل"></div>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let token = read('token'), next = 'in', stream = null, records = [];
+
+function read(k){ try{ return localStorage.getItem(k) }catch{ return null } }
+function write(k,v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v) }catch{} }
+function show(id,on){ $(id).classList.toggle('hidden',!on) }
+function msg(text,err){ const m=$('msg'); m.textContent=text; m.className=err?'err':''; clearTimeout(msg.t); msg.t=setTimeout(()=>m.className='hidden',7000) }
+
+async function api(action,data={}){
+  // text/plain عشان Apps Script ما يطلبش CORS preflight
+  const res = await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...data})});
+  const json = await res.json();
+  if(!json.ok){
+    if(json.error==='SESSION'){ logout(); throw new Error('سجّل دخول من جديد') }
+    throw new Error(json.error);
+  }
+  return json;
+}
+// ينفذ العملية ويعرض أي خطأ، ويمنع الضغط المكرر
+function run(btn,fn){
+  return async e => {
+    e.preventDefault();
+    const b = btn || e.submitter;
+    if(b) b.disabled=true;
+    try{ await fn(e) }catch(err){ msg(err instanceof TypeError ? 'مفيش اتصال بالسيرفر' : err.message, true) }
+    finally{ if(b) b.disabled=false }
+  };
+}
+function table(id,head,rows){
+  const t=$(id); t.replaceChildren();
+  const add=(cells,tag)=>{ const tr=t.insertRow(); cells.forEach(c=>{ const td=document.createElement(tag); td.append(c??''); tr.append(td) }) };
+  if(!rows.length) return add(['لا يوجد بيانات'],'td');
+  add(head,'th'); rows.forEach(r=>add(r,'td'));
+}
+function button(label,onclick){ const b=document.createElement('button'); b.type='button'; b.className='small alt'; b.textContent=label; b.onclick=run(b,onclick); return b }
+const typeName = t => t==='in' ? 'حضور' : 'انصراف';
+
+async function refresh(){
+  const s = await api('status');
+  next = s.next;
+  show('login',false); show('app',true); show('admin',s.role==='admin');
+  $('hello').textContent = 'أهلاً ' + s.name;
+  $('start').textContent = next==='in' ? 'تسجيل حضور' : 'تسجيل انصراف';
+  $('start').className = next==='in' ? '' : 'out';
+  table('mine',['التاريخ','الوقت','النوع','المكان'],s.recent.map(r=>[r.date,r.time,typeName(r.type),r.site]));
+  if(s.role==='admin'){ await loadEmployees(); await loadSites(); }
+}
+function logout(){ token=null; write('token',null); stopCamera(); show('app',false); show('login',true) }
+
+function getPosition(){
+  return new Promise((ok,no)=>{
+    if(!navigator.geolocation) return no(new Error('الجهاز لا يدعم تحديد الموقع'));
+    navigator.geolocation.getCurrentPosition(p=>ok(p.coords),
+      e=>no(new Error(e.code===1?'لازم تسمح للتطبيق بالوصول للموقع':'مقدرتش أحدد موقعك، شغّل الـGPS وجرّب تاني')),
+      {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+}
+function stopCamera(){
+  stream?.getTracks().forEach(t=>t.stop()); stream=null; $('video').srcObject=null;
+  show('video',false); show('shoot',false); show('cancel',false); show('start',true);
+}
+
+$('loginForm').onsubmit = run(null,async()=>{
+  const r = await api('login',{code:$('code').value,pin:$('pin').value});
+  token=r.token; write('token',token); $('pin').value='';
+  await refresh();
+});
+$('logout').onclick = logout;
+$('start').onclick = run($('start'),async()=>{
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}) }
+  catch{ throw new Error('لازم تسمح للتطبيق بالكاميرا') }
+  $('video').srcObject=stream;
+  show('video',true); show('shoot',true); show('cancel',true); show('start',false);
+});
+$('cancel').onclick = stopCamera;
+$('shoot').onclick = run($('shoot'),async()=>{
+  const v=$('video');
+  if(!v.videoWidth) throw new Error('استنى الكاميرا تفتح');
+  const c=document.createElement('canvas'), scale=Math.min(1,640/v.videoWidth);
+  c.width=v.videoWidth*scale; c.height=v.videoHeight*scale;
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const photo=c.toDataURL('image/jpeg',0.7);
+  msg('جاري تحديد الموقع والتسجيل...');
+  const p = await getPosition();
+  const r = await api('punch',{type:next,photo,lat:p.latitude,lng:p.longitude,accuracy:p.accuracy});
+  stopCamera();
+  msg(`تم تسجيل ${typeName(r.type)} الساعة ${r.time} - ${r.site}`);
+  await refresh();
+});
+
+/* المدير */
+function totals(list){
+  const open={}, sum={};
+  [...list].sort((a,b)=>a.timestamp.localeCompare(b.timestamp)).forEach(r=>{
+    const s = sum[r.code] ||= {name:r.name,ms:0,days:new Set(),missing:0};
+    if(r.type==='in'){ if(open[r.code]) s.missing++; open[r.code]=r; s.days.add(r.date) }
+    else if(open[r.code]){ s.ms += new Date(r.timestamp)-new Date(open[r.code].timestamp); delete open[r.code] }
+  });
+  Object.keys(open).forEach(c=>sum[c].missing++);
+  return Object.values(sum).map(s=>[s.name,s.days.size,(s.ms/3600000).toFixed(2),s.missing]);
+}
+$('load').onclick = run($('load'),async()=>{
+  records = (await api('report',{from:$('from').value,to:$('to').value})).records;
+  table('totals',['الموظف','أيام الحضور','الساعات','تسجيل ناقص'],totals(records));
+  table('report',['التاريخ','الوقت','الموظف','النوع','المكان','المسافة (م)','صورة','خريطة'],
+    [...records].reverse().map(r=>{
+      const map=document.createElement('a'); map.href=`https://maps.google.com/?q=${encodeURIComponent(r.lat+','+r.lng)}`; map.target='_blank'; map.rel='noopener'; map.textContent='فتح';
+      return [r.date,r.time,r.name,typeName(r.type),r.site,r.distance_m,
+        button('عرض',async()=>{ $('photo').src=(await api('photo',{id:r.photo_id})).data; show('modal',true) }),map];
+    }));
+});
+$('modal').onclick = ()=>show('modal',false);
+$('csv').onclick = run($('csv'),async()=>{
+  if(!records.length) throw new Error('اعرض التقرير الأول');
+  const head=['التاريخ','الوقت','الكود','الاسم','النوع','المكان','المسافة','الدقة','lat','lng'];
+  const cell=x=>{ let s=String(x); if(/^[=+@]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"' };
+  const lines=[head,...records.map(r=>[r.date,r.time,r.code,r.name,typeName(r.type),r.site,r.distance_m,r.accuracy_m,r.lat,r.lng])];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`attendance_${$('from').value}_${$('to').value}.csv`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+
+async function loadEmployees(){
+  const {employees} = await api('employees');
+  table('emps',['الكود','الاسم','الحالة',''],employees.map(e=>[e.code,e.name,e.active==='yes'?'شغال':'موقوف',
+    button('تعديل',async()=>{ $('eCode').value=e.code; $('eName').value=e.name; $('eActive').value=e.active; $('ePin').value=''; $('eName').focus() })]));
+}
+$('empForm').onsubmit = run(null,async e=>{
+  await api('saveEmployee',{code:$('eCode').value,name:$('eName').value,pin:$('ePin').value,active:$('eActive').value==='yes'});
+  e.target.reset(); msg('تم حفظ الموظف'); await loadEmployees();
+});
+async function loadSites(){
+  const {sites} = await api('sites');
+  table('sites',['المكان','النطاق (م)',''],sites.map(s=>[s.name,s.radius_m,
+    button('حذف',async()=>{ if(confirm('حذف '+s.name+'؟')){ await api('deleteSite',{name:s.name}); await loadSites() } })]));
+}
+$('here').onclick = run($('here'),async()=>{
+  const p = await getPosition();
+  $('sLat').value=p.latitude; $('sLng').value=p.longitude;
+  msg(`تم تحديد موقعك بدقة ${Math.round(p.accuracy)} متر`);
+});
+$('siteForm').onsubmit = run(null,async e=>{
+  await api('saveSite',{name:$('sName').value,lat:$('sLat').value,lng:$('sLng').value,radius:$('sRad').value});
+  e.target.reset(); msg('تم حفظ المكان'); await loadSites();
+});
+
+/* البداية */
+const today = new Date().toLocaleDateString('en-CA');
+$('from').value = today.slice(0,8)+'01'; $('to').value = today;
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if(!window.API_URL){ show('login',true); msg('لازم تحط رابط السيرفر في ملف config.js',true) }
+else if(token) refresh().catch(e=>{ show('login',true); msg(e.message,true) });
+else show('login',true);
+</script>
+</body>
+</html>
