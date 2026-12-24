@@ -17,7 +17,7 @@ main{max-width:760px;margin:auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 h1{font-size:1.3rem;margin:0 0 8px}h2{font-size:1.05rem;margin:0 0 8px}
 input,select,button{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-bottom:8px}
-button{background:var(--main);border-color:var(--main);color:#fff;font-weight:600;cursor:pointer}
+button{background:var(--main);border-color:var(--main);color:var(--on,#fff);font-weight:600;cursor:pointer}
 button.alt{background:transparent;color:var(--text);border-color:var(--line)}
 button.out{background:#b45309;border-color:#b45309}
 button:disabled{opacity:.5;cursor:default}
@@ -27,8 +27,27 @@ video,canvas,#preview{width:100%;max-height:55vh;object-fit:cover;border-radius:
 .muted{color:var(--muted);font-size:.9rem}
 .table{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}
 td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-#msg{position:sticky;top:8px;z-index:5;border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--main);color:#fff}
-#msg.err{background:#b42318}
+header{text-align:center;margin-bottom:12px}
+header img{max-width:150px;max-height:90px;border-radius:12px}
+header div{font-weight:700;font-size:1.25rem}
+.hero{text-align:center}.hero .row{align-items:center}.hero h1{text-align:right}
+#clock{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+#start{width:170px;height:170px;border-radius:50%;font-size:1.25rem;margin:14px auto;display:block;box-shadow:0 0 0 10px color-mix(in srgb,var(--main) 18%,transparent)}
+#start:active{transform:scale(.96)}
+#start.out{box-shadow:0 0 0 10px #b4530930;color:#fff}
+#start.hidden{display:none}
+#timer{font-weight:700;color:var(--main);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center}
+.stats b{display:block;font-size:1.35rem}.stats span{font-size:.75rem;color:var(--muted)}
+.medal{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:.88rem}
+.chip.in{background:#15803d;border-color:#15803d;color:#fff}.chip.left{opacity:.65}
+.confetti{position:fixed;top:-30px;font-size:22px;pointer-events:none;z-index:20;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+#msg{position:sticky;top:8px;z-index:5;border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--main);color:var(--on,#fff)}
+#msg.err{background:#b42318;color:#fff}
 .hidden{display:none!important}
 #modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 #modal img{max-width:100%;max-height:90vh;border-radius:12px}
@@ -36,6 +55,7 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white
 </head>
 <body>
 <main>
+  <header><img id="logo" class="hidden" alt="لوجو الشركة"><div id="company"></div></header>
   <div id="msg" class="hidden" role="status"></div>
 
   <section id="login" class="card hidden">
@@ -48,17 +68,36 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white
   </section>
 
   <section id="app" class="hidden">
-    <div class="card">
+    <div class="card hero">
       <div class="row"><h1 id="hello"></h1><button id="logout" class="alt small" style="flex:0 0 auto;align-self:center">خروج</button></div>
+      <div id="clock"></div><div id="date" class="muted"></div><div id="timer"></div>
       <video id="video" class="hidden" autoplay playsinline muted></video>
       <button id="start">تسجيل</button>
       <button id="shoot" class="hidden">📸 صوّر وسجّل</button>
       <button id="cancel" class="alt hidden">إلغاء</button>
       <div class="muted">هيتسجل موقعك وصورتك ووقت التسجيل.</div>
     </div>
+    <div id="stats" class="stats hidden"></div>
+    <div id="boardCard" class="card hidden"><h2>🏆 لوحة الشرف هذا الشهر</h2><div id="board"></div></div>
     <div class="card"><h2>آخر تسجيلاتك</h2><div class="table"><table id="mine"></table></div></div>
 
     <div id="admin" class="hidden">
+      <div class="card">
+        <div class="row"><h2>مين موجود دلوقتي</h2><button id="reload" type="button" class="alt small" style="flex:0 0 auto">تحديث</button></div>
+        <div id="summary" class="muted"></div><div id="live" class="chips"></div>
+      </div>
+      <details class="card">
+        <summary><b>⚙️ هوية الشركة ومواعيد الشغل</b></summary>
+        <form id="setForm">
+          <label>اسم الشركة<input id="cName"></label>
+          <label>لوجو الشركة<input id="cLogo" type="file" accept="image/*"></label>
+          <label>لون الشركة<input id="cColor" type="color" value="#0f766e" style="height:46px"></label>
+          <div class="row"><label>ميعاد الحضور<input id="cStart" type="time"></label><label>سماح (دقيقة)<input id="cGrace" type="number" min="0" max="240" value="15"></label></div>
+          <label>طريقة التسجيل<select id="cMode"><option value="field">ميداني: من أي مكان</option><option value="sites">من أماكن الشغل المحددة بس</option></select></label>
+          <label>لوحة الشرف للموظفين<select id="cBoard"><option value="yes">ظاهرة</option><option value="no">مخفية</option></select></label>
+          <button>حفظ الإعدادات</button>
+        </form>
+      </details>
       <div class="card">
         <h2>التقرير</h2>
         <div class="row"><input id="from" type="date" aria-label="من"><input id="to" type="date" aria-label="إلى"></div>
@@ -76,7 +115,7 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white
         <div class="table"><table id="emps"></table></div>
       </div>
       <div class="card">
-        <h2>أماكن الشغل</h2>
+        <h2>أماكن الشغل (اختياري للميداني)</h2>
         <form id="siteForm">
           <input id="sName" placeholder="اسم المكان (مثلاً: المقر الرئيسي)" required>
           <div class="row"><input id="sLat" placeholder="Latitude" inputmode="decimal" required><input id="sLng" placeholder="Longitude" inputmode="decimal" required></div>
@@ -93,7 +132,104 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let token = read('token'), next = 'in', stream = null, records = [];
+let token = read('token'), next = 'in', stream = null, records = [], since = null, userName = '';
+
+function deviceId(){
+  let id=read('device');
+  if(!id){ id=Date.now().toString(36)+Math.random().toString(36).slice(2,12); write('device',id) }
+  return id;
+}
+// مسافة كبيرة في وقت قصير (أسرع من 150 كم/س) = تسجيل يستاهل المراجعة
+function suspicious(list){
+  const last={}, flags=new Set(), rad=Math.PI/180;
+  [...list].sort((a,b)=>a.timestamp.localeCompare(b.timestamp)).forEach(r=>{
+    const p=last[r.code]; last[r.code]=r;
+    if(!p) return;
+    const x=Math.sin((r.lat-p.lat)*rad/2)**2+Math.cos(p.lat*rad)*Math.cos(r.lat*rad)*Math.sin((r.lng-p.lng)*rad/2)**2;
+    const km=12742*Math.asin(Math.sqrt(x)), hours=Math.max((new Date(r.timestamp)-new Date(p.timestamp))/3600000,1/60);
+    if(km>5 && km/hours>150) flags.add(r);
+  });
+  return flags;
+}
+function applyBrand(b){
+  const name = b.name || 'Mozare3 ATT';
+  $('company').textContent = document.title = name;
+  if(b.logo){ $('logo').src=b.logo; show('logo',true) }
+  if(b.color){
+    const [r,g,bl]=[1,3,5].map(i=>parseInt(b.color.slice(i,i+2),16));
+    document.documentElement.style.setProperty('--main',b.color);
+    document.documentElement.style.setProperty('--on',(r*299+g*587+bl*114)/1000>150?'#111':'#fff');
+    document.querySelector('meta[name=theme-color]').content=b.color;
+  }
+}
+// من غير api() عشان لو السيرفر لسه قديم ما يعملش خروج
+async function loadBrand(){
+  try{ applyBrand(JSON.parse(read('brand')||'{}')) }catch{ applyBrand({}) }
+  try{
+    const b = await (await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'{"action":"brand"}'})).json();
+    if(b.ok){ applyBrand(b); write('brand',JSON.stringify(b)) }
+  }catch{}
+}
+function tick(){
+  const now=new Date();
+  $('clock').textContent=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('date').textContent=now.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+  if(userName) $('hello').textContent=(now.getHours()<12?'صباح الخير ☀️ ':'مساء الخير 🌙 ')+userName;
+  if(since){
+    const s=Math.max(0,Math.floor((now-new Date(since))/1000));
+    $('timer').textContent='⏱️ في الشغل من '+[s/3600,s%3600/60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+  } else $('timer').textContent='';
+}
+function celebrate(){
+  for(let i=0;i<40;i++){
+    const e=document.createElement('span'); e.className='confetti'; e.textContent=['🎉','⭐','✨','🎊'][i%4];
+    e.style.left=Math.random()*95+'vw'; e.style.animationDelay=Math.random()*.6+'s';
+    document.body.append(e); setTimeout(()=>e.remove(),3200);
+  }
+  navigator.vibrate?.([80,40,80]);
+}
+function showStats(s){
+  if(!s.me) return;
+  const items=[['📅',s.me.days,'أيام الشهر'],['⏳',Math.round(s.me.hours*10)/10,'ساعة'],
+    ...(s.hasRule?[['✅',s.me.onTime,'في الميعاد'],['🔥',s.me.streak,'متتالية']]:[])];
+  $('stats').replaceChildren(...items.map(([icon,value,label])=>{
+    const d=document.createElement('div'), b=document.createElement('b'), t=document.createElement('span');
+    b.textContent=value; t.textContent=icon+' '+label; d.append(b,t); return d;
+  }));
+  $('stats').style.gridTemplateColumns=`repeat(${items.length},1fr)`;
+  show('stats',true); show('boardCard',s.board.length>0);
+  $('board').replaceChildren(...s.board.map((p,i)=>{
+    const d=document.createElement('div'), n=document.createElement('span'), v=document.createElement('span');
+    d.className='medal'; n.textContent=['🥇','🥈','🥉'][i]+' '+p.name; v.textContent=p.onTime+' يوم في الميعاد'; d.append(n,v); return d;
+  }));
+}
+async function loadLive(){
+  const {people}=await api('live');
+  const count=f=>people.filter(f).length;
+  $('summary').textContent=`موجود ${count(p=>p.state==='in')} • انصرف ${count(p=>p.state==='left')} • لسه ما سجلش ${count(p=>p.state==='none')} • متأخر ${count(p=>p.late)}`;
+  $('live').replaceChildren(...people.map(p=>{
+    const c=document.createElement('span'); c.className='chip '+p.state;
+    c.textContent=p.name+(p.time?' '+p.time:'')+(p.late?' ⏰':''); return c;
+  }));
+}
+async function loadSettings(){
+  const s=await api('getSettings');
+  $('cName').value=s.name; $('cColor').value=s.color||'#0f766e'; $('cStart').value=s.work_start;
+  $('cGrace').value=s.grace_min===''?15:s.grace_min; $('cBoard').value=s.board; $('cMode').value=s.location_mode;
+}
+// يصغّر اللوجو عشان يتحفظ في خلية واحدة في الشيت
+async function shrinkLogo(file){
+  if(!file) return '';
+  const img=await createImageBitmap(file).catch(()=>{ throw new Error('ملف اللوجو مش صورة مدعومة') });
+  for(let size=320;size>=80;size-=40){
+    const k=Math.min(1,size/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.max(1,img.width*k); c.height=Math.max(1,img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const data=c.toDataURL('image/png');
+    if(data.length<=45000) return data;
+  }
+  throw new Error('اللوجو تفاصيله كتير، جرّب صورة أبسط');
+}
 
 function read(k){ try{ return localStorage.getItem(k) }catch{ return null } }
 function write(k,v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v) }catch{} }
@@ -133,13 +269,13 @@ async function refresh(){
   const s = await api('status');
   next = s.next;
   show('login',false); show('app',true); show('admin',s.role==='admin');
-  $('hello').textContent = 'أهلاً ' + s.name;
+  userName = s.name; since = s.since; tick(); showStats(s);
   $('start').textContent = next==='in' ? 'تسجيل حضور' : 'تسجيل انصراف';
   $('start').className = next==='in' ? '' : 'out';
   table('mine',['التاريخ','الوقت','النوع','المكان'],s.recent.map(r=>[r.date,r.time,typeName(r.type),r.site]));
-  if(s.role==='admin'){ await loadEmployees(); await loadSites(); }
+  if(s.role==='admin') await Promise.all([loadLive(),loadSettings(),loadEmployees(),loadSites()]);
 }
-function logout(){ token=null; write('token',null); stopCamera(); show('app',false); show('login',true) }
+function logout(){ userName=''; since=null; token=null; write('token',null); stopCamera(); show('app',false); show('login',true) }
 
 function getPosition(){
   return new Promise((ok,no)=>{
@@ -199,9 +335,11 @@ $('shoot').onclick = run($('shoot'),async()=>{
   msg('جاري تحديد الموقع والتسجيل...');
   const p = await bestPosition();
   msg('جاري إرسال التسجيل...');
-  const r = await api('punch',{type:next,photo,lat:p.latitude,lng:p.longitude,accuracy:p.accuracy});
+  const r = await api('punch',{device:deviceId(),type:next,photo,lat:p.latitude,lng:p.longitude,accuracy:p.accuracy});
   stopCamera();
-  msg(`تم تسجيل ${typeName(r.type)} الساعة ${r.time} - ${r.site}`);
+  const cheer = r.type==='out' ? 'تسلم إيدك، يومك خلص 👏' : r.onTime===true ? 'برافو! في ميعادك 🔥' : r.onTime===false ? 'نورتنا، وبكرة نيجي بدري 💪' : 'يوم موفق 🌱';
+  msg(`تم تسجيل ${typeName(r.type)} الساعة ${r.time} - ${r.site}. ${cheer}`);
+  if(r.onTime!==false) celebrate();
   await refresh();
 });
 
@@ -219,10 +357,11 @@ function totals(list){
 $('load').onclick = run($('load'),async()=>{
   records = (await api('report',{from:$('from').value,to:$('to').value})).records;
   table('totals',['الموظف','أيام الحضور','الساعات','تسجيل ناقص'],totals(records));
+  const flags = suspicious(records);
   table('report',['التاريخ','الوقت','الموظف','النوع','المكان','المسافة (م)','صورة','خريطة'],
     [...records].reverse().map(r=>{
       const map=document.createElement('a'); map.href=`https://maps.google.com/?q=${encodeURIComponent(r.lat+','+r.lng)}`; map.target='_blank'; map.rel='noopener'; map.textContent='فتح';
-      return [r.date,r.time,r.name,typeName(r.type),r.site,r.distance_m,
+      return [r.date,r.time,r.name,typeName(r.type),(flags.has(r)?'⚠️ تنقل سريع - ':'')+r.site,r.distance_m,
         button('عرض',async()=>{ $('photo').src=(await api('photo',{id:r.photo_id})).data; show('modal',true) }),map];
     }));
 });
@@ -240,8 +379,9 @@ $('csv').onclick = run($('csv'),async()=>{
 
 async function loadEmployees(){
   const {employees} = await api('employees');
-  table('emps',['الكود','الاسم','الحالة',''],employees.map(e=>[e.code,e.name,e.active==='yes'?'شغال':'موقوف',
-    button('تعديل',async()=>{ $('eCode').value=e.code; $('eName').value=e.name; $('eActive').value=e.active; $('ePin').value=''; $('eName').focus() })]));
+  table('emps',['الكود','الاسم','الحالة','',''],employees.map(e=>[e.code,e.name,e.active==='yes'?'شغال':'موقوف',
+    button('تعديل',async()=>{ $('eCode').value=e.code; $('eName').value=e.name; $('eActive').value=e.active; $('ePin').value=''; $('eName').focus() }),
+    e.role==='admin'?'':button('فك الجهاز',async()=>{ await api('resetDevice',{code:e.code}); msg('تم فك ربط جهاز '+e.name) })]));
 }
 $('empForm').onsubmit = run(null,async e=>{
   await api('saveEmployee',{code:$('eCode').value,name:$('eName').value,pin:$('ePin').value,active:$('eActive').value==='yes'});
@@ -262,7 +402,16 @@ $('siteForm').onsubmit = run(null,async e=>{
   e.target.reset(); msg('تم حفظ المكان'); await loadSites();
 });
 
+$('reload').onclick = run($('reload'),loadLive);
+$('setForm').onsubmit = run(null,async()=>{
+  const logo = await shrinkLogo($('cLogo').files[0]);
+  await api('saveSettings',{name:$('cName').value,color:$('cColor').value,logo,work_start:$('cStart').value,grace_min:$('cGrace').value,board:$('cBoard').value,location_mode:$('cMode').value});
+  $('cLogo').value=''; await loadBrand(); msg('تم حفظ الإعدادات'); await refresh();
+});
+
 /* البداية */
+setInterval(tick,1000); tick();
+if(window.API_URL) loadBrand();
 const today = new Date().toLocaleDateString('en-CA');
 $('from').value = today.slice(0,8)+'01'; $('to').value = today;
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
